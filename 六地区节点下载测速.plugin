@@ -1,0 +1,13 @@
+#!name = 六地区节点下载测速
+#!desc = 选择地区，逐个测试节点下载速度，并输出速度与稳定性排名
+#!author = ChatGPT
+#!loon_version = 3.5.1(983)
+#!date = 2026-12-15
+#!tag = 工具,测速
+#!type = normal
+
+[Argument]
+region = select,"香港","台湾","日本","韩国","新加坡","美国",type=string,tag=测速地区,desc=选择要测速的地区策略组
+
+[Script]
+generic then script("测速.js", { ${region} }) with tag="六地区节点下载测速", timeout=900
