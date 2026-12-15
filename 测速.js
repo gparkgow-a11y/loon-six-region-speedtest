@@ -153,7 +153,7 @@
 
   var config = $config.getConfig();
   var groupExists = config && config.all_policy_groups &&
-    config.all_policy_groups.some(function (g) { return g.name === GROUP; });
+    config.all_policy_groups.some(function (g) { return (typeof g === "string" ? g : g && g.name) === GROUP; });
   if (!groupExists) {
     log("错误：找不到策略组：" + GROUP);
     $done();
