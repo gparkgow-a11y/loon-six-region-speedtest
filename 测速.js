@@ -151,7 +151,15 @@
     return;
   }
 
-  var config = $config.getConfig();
+  var configRaw = $config.getConfig();
+  var config;
+  try {
+    config = typeof configRaw === "string" ? JSON.parse(configRaw || "{}") : (configRaw || {});
+  } catch (e) {
+    log("读取配置摘要失败：" + e);
+    $done();
+    return;
+  }
   var groupExists = config && config.all_policy_groups &&
     config.all_policy_groups.some(function (g) { return (typeof g === "string" ? g : g && g.name) === GROUP; });
   if (!groupExists) {
