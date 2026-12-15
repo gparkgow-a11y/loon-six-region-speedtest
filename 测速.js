@@ -17,7 +17,7 @@
   var GROUP = GROUP_MAP[REGION];
   var TEST_URL = "https://cdn.truefilesize.com/test/test-5mb.bin";
   var EXPECTED_BYTES = 5242880;
-  var REQUEST_TIMEOUT = 20000;
+  var REQUEST_TIMEOUT = 8000;
   var WARMUP_COUNT = 1;
   var FORMAL_COUNT = 2;
   var results = [];
