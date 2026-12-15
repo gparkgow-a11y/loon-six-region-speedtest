@@ -1,7 +1,8 @@
 /**
  * Loon 3.5.4 六地区节点下载测速
- * 每个节点固定2次正式下载；串行执行，不切换当前策略组节点。
- * 速度排名按两次平均值；波动率仅反映本轮两次测量差异。
+ * 每个节点先进行1次预热（不计入排名），再固定2次正式下载。
+ * 串行执行，不切换当前策略组节点。
+ * 速度排名按两次正式测试平均值；波动率仅反映本轮两次测量差异。
  */
 (function () {
   var GROUP_MAP = {
@@ -17,7 +18,7 @@
   var GROUP = GROUP_MAP[REGION];
   var TEST_URL = "https://cdn.truefilesize.com/test/test-5mb.bin";
   var EXPECTED_BYTES = 5242880;
-  var REQUEST_TIMEOUT = 8000;
+  var REQUEST_TIMEOUT = 5000;
   var TEST_COUNT = 2;
   var results = [];
   var skipped = [];
@@ -41,7 +42,7 @@
 
     log("");
     log("========== " + REGION + " 节点下载测速结果 ==========");
-    log("测速文件：5 MiB | 每节点固定2次正式测试 | 串行测试");
+    log("测速文件：5 MiB | 每节点1次预热（不计入）+ 2次正式测试 | 超时5秒 | 串行测试");
     log("----------------------------------------");
     log("【速度排名】");
     results.forEach(function (r, i) {
@@ -76,7 +77,7 @@
     log("成功节点：" + results.length + "/" + nodes.length);
     log("跳过节点：" + skipped.length);
     skipped.forEach(function (name) { log("跳过节点：" + name); });
-    log("说明：速度为指定测试文件的端到端下载吞吐量估值；两次波动只反映本轮重复性，不代表长期线路稳定性。");
+    log("说明：预热成绩不参与排名；速度为指定测试文件的端到端下载吞吐量估值；两次波动只反映本轮重复性，不代表长期线路稳定性。");
     log("该结果不等于所有网站或应用的实际速度。");
     $done();
   }
@@ -112,8 +113,18 @@
     log("");
     log("----------------------------------------");
     log("正在测试：" + name);
+    log("预热：开始（不计入排名）");
 
-    function runRound(round) {
+    measure(name, function (warmupError) {
+      if (warmupError) {
+        log("预热未完成，继续正式测试");
+      } else {
+        log("预热完成（不计入排名）");
+      }
+      runFormalRound(0);
+    });
+
+    function runFormalRound(round) {
       measure(name, function (err, speed) {
         if (err) {
           skipped.push(name);
@@ -123,10 +134,10 @@
         }
 
         speeds.push(speed);
-        log("测试" + (round + 1) + "：" + speed.toFixed(2) + " MiB/s");
+        log("正式测试" + (round + 1) + "：" + speed.toFixed(2) + " MiB/s");
 
         if (round + 1 < TEST_COUNT) {
-          runRound(round + 1);
+          runFormalRound(round + 1);
           return;
         }
 
@@ -143,8 +154,6 @@
         testNode(index + 1);
       });
     }
-
-    runRound(0);
   }
 
   if (!GROUP) {
@@ -197,7 +206,7 @@
     }
 
     log("成功读取节点：" + nodes.length);
-    log("测试方式：每节点固定2次正式测试；按两次平均值排名");
+    log("测试方式：每节点1次预热（不计入）+ 2次正式测试；超时5秒；按正式测试平均值排名");
     testNode(0);
   });
 })();
