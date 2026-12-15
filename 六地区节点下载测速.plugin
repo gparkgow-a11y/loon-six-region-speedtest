@@ -10,4 +10,4 @@
 region = select,"香港","台湾","日本","韩国","新加坡","美国",type=string,tag=测速地区,desc=选择要测速的地区策略组
 
 [Script]
-generic then script("测速.js", {${region}}) with tag="六地区节点下载测速", timeout=900
+generic then script("https://raw.githubusercontent.com/gparkgow-a11y/loon-six-region-speedtest/main/%E6%B5%8B%E9%80%9F.js", {${region}}) with tag="六地区节点下载测速", timeout=900
