@@ -1,6 +1,6 @@
 /**
  * Loon 3.5.4 六地区节点下载测速
- * 每个节点：1 次预热 + 2 次正式下载；串行执行，不切换当前策略组节点。
+ * 每个节点：2 次正式下载；串行执行，不切换当前策略组节点。
  * 速度单位：MiB/s。稳定性指标：(最高值-最低值)/平均值*100%，仅代表本轮两次测量的波动。
  */
 (function () {
@@ -18,7 +18,6 @@
   var TEST_URL = "https://cdn.truefilesize.com/test/test-5mb.bin";
   var EXPECTED_BYTES = 5242880;
   var REQUEST_TIMEOUT = 8000;
-  var WARMUP_COUNT = 1;
   var FORMAL_COUNT = 2;
   var results = [];
   var failures = [];
@@ -32,7 +31,7 @@
 
     log("");
     log("========== " + REGION + " 节点下载测速结果 ==========");
-    log("测速文件：5 MiB | 1次预热 + 2次正式 | 串行测试");
+    log("测速文件：5 MiB | 2次正式测试 | 串行测试");
     log("----------------------------------------");
     log("【速度排名】");
     results.forEach(function (r, i) {
@@ -66,7 +65,7 @@
     log("----------------------------------------");
     log("成功节点：" + results.length + "/" + nodes.length);
     log("失败节点：" + failures.length);
-    failures.forEach(function (f) { log("失败：" + f.name + " | " + f.reason); });
+    failures.forEach(function (name) { log("跳过节点：" + name); });
     log("说明：该结果是指定测试文件的端到端下载吞吐量估值，不等于所有网站的实际速度。");
     $done();
   }
@@ -104,20 +103,6 @@
     log("----------------------------------------");
     log("正在测试：" + name);
 
-    function warmup(left) {
-      if (left <= 0) { formal(0); return; }
-      measure(name, function (err, speed) {
-        if (err) {
-          failures.push({ name: name, reason: "预热失败：" + err });
-          log("预热失败：" + err + "，跳过该节点");
-          testNode(index + 1);
-          return;
-        }
-        log("预热：" + speed.toFixed(2) + " MiB/s（不计入排名）");
-        warmup(left - 1);
-      });
-    }
-
     function formal(round) {
       if (round >= FORMAL_COUNT) {
         var avg = (formalSpeeds[0] + formalSpeeds[1]) / 2;
@@ -125,24 +110,24 @@
           (Math.max(formalSpeeds[0], formalSpeeds[1]) -
            Math.min(formalSpeeds[0], formalSpeeds[1])) / avg * 100 : 0;
         results.push({ name: name, speeds: formalSpeeds, average: avg, volatility: volatility });
-        log("正式测试完成：平均 " + avg.toFixed(2) +
+        log("测试完成：平均 " + avg.toFixed(2) +
           " MiB/s | 波动 " + volatility.toFixed(1) + "%");
         testNode(index + 1);
         return;
       }
       measure(name, function (err, speed) {
         if (err) {
-          failures.push({ name: name, reason: "正式测试" + (round + 1) + "失败：" + err });
-          log("正式测试" + (round + 1) + "失败：" + err + "，跳过该节点");
+          failures.push(name);
+          log("连接失败，已跳过");
           testNode(index + 1);
           return;
         }
         formalSpeeds.push(speed);
-        log("正式测试" + (round + 1) + "：" + speed.toFixed(2) + " MiB/s");
+        log("测试" + (round + 1) + "：" + speed.toFixed(2) + " MiB/s");
         formal(round + 1);
       });
     }
-    warmup(WARMUP_COUNT);
+    formal(0);
   }
 
   if (!GROUP) {
@@ -193,7 +178,7 @@
     }
 
     log("成功读取节点：" + nodes.length);
-    log("测试方式：1次预热 + 2次正式测试；按正式测试平均值排名");
+    log("测试方式：2次正式测试；按平均值排名");
     testNode(0);
   });
 })();
