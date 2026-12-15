@@ -29,6 +29,7 @@
   var TEST_URL = "https://cdn.truefilesize.com/test/test-5mb.bin";
   var EXPECTED_BYTES = 5242880;
   var REQUEST_TIMEOUT = 5000;
+  var NODE_TIMEOUT = 15000;
   var TEST_COUNT = 2;
   var results = [];
   var skipped = [];
@@ -173,12 +174,36 @@
     if (index >= nodes.length) { finish(); return; }
     var name = nodes[index].name;
     var speeds = [];
+    var nodeFinished = false;
+    var nodeTimer = setTimeout(function () {
+      if (nodeFinished) return;
+      nodeFinished = true;
+      skipped.push(name);
+      log("单节点测速超过15秒，已放弃并继续下一个节点");
+      testNode(index + 1);
+    }, NODE_TIMEOUT);
+
+    function finishNode() {
+      if (nodeFinished) return false;
+      nodeFinished = true;
+      clearTimeout(nodeTimer);
+      return true;
+    }
+
+    function skipNode(message) {
+      if (!finishNode()) return;
+      skipped.push(name);
+      log(message);
+      testNode(index + 1);
+    }
+
     log("");
     log("----------------------------------------");
     log("正在测试：" + name);
     log("预热：开始（不计入排名）");
 
     measure(name, function (warmupError) {
+      if (nodeFinished) return;
       if (warmupError) {
         log("预热未完成，继续正式测试");
       } else {
@@ -188,11 +213,11 @@
     });
 
     function runFormalRound(round) {
+      if (nodeFinished) return;
       measure(name, function (err, speed) {
+        if (nodeFinished) return;
         if (err) {
-          skipped.push(name);
-          log("连接失败，已跳过");
-          testNode(index + 1);
+          skipNode("连接失败，已跳过");
           return;
         }
 
@@ -206,6 +231,7 @@
 
         var avg = average(speeds);
         var fluctuation = volatility(speeds);
+        if (!finishNode()) return;
         results.push({
           name: name,
           speeds: speeds.slice(),
